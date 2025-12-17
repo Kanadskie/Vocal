@@ -112,7 +112,7 @@ onUnmounted(() => {
       <!-- Основной контент -->
       <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <!-- Навигационные кнопки для мобильных -->
-        <div class="hidden md:flex md:justify-between md:items-center md:mb-6">
+        <!-- <div class="flex justify-between items-center mb-6">
           <button
             @click="prev"
             class="cursor-pointer p-3 rounded-full bg-gray-900 hover:bg-gray-700 text-white transition-all duration-300 hover:scale-110 active:scale-95"
@@ -156,7 +156,7 @@ onUnmounted(() => {
               />
             </svg>
           </button>
-        </div>
+        </div> -->
 
         <!-- Карточка отзыва -->
         <div class="lg:col-span-8">
@@ -282,7 +282,6 @@ onUnmounted(() => {
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
-  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

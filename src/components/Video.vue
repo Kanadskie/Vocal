@@ -3,33 +3,33 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 // Импорт видео
 import video1 from '@/assets/video/v1.mp4'
-import video2 from '@/assets/video/v2.mp4'
+// import video2 from '@/assets/video/v2.mp4'
 // import video3 from '@/assets/video/v3.mp4'
 // import video4 from '@/assets/video/v4.mp4'
 // import video5 from '@/assets/video/v5.mp4'
-// import video6 from '@/assets/video/v6.mp4'
+import video6 from '@/assets/video/v6.mp4'
 // import video7 from '@/assets/video/v7.mp4'
 // import video8 from '@/assets/video/v8.mp4'
 // import video9 from '@/assets/video/v9.mp4'
 
 // Импорт превью
 import thumb1 from '@/assets/video/thumbnail/thumb1.jpg'
-import thumb2 from '@/assets/video/thumbnail/thumb2.jpg'
+// import thumb2 from '@/assets/video/thumbnail/thumb2.jpg'
 // import thumb3 from '@/assets/video/thumbnail/thumb3.jpg'
 // import thumb4 from '@/assets/video/thumbnail/thumb4.jpg'
 // import thumb5 from '@/assets/video/thumbnail/thumb5.jpg'
-// import thumb6 from '@/assets/video/thumbnail/thumb6.jpg'
+import thumb6 from '@/assets/video/thumbnail/thumb6.jpg'
 // import thumb7 from '@/assets/video/thumbnail/thumb7.jpg'
 // import thumb8 from '@/assets/video/thumbnail/thumb8.jpg'
 // import thumb9 from '@/assets/video/thumbnail/thumb9.jpg'
 
 const videos = ref([
   { id: 1, src: video1, thumbnail: thumb1, isVertical: true },
-  { id: 2, src: video2, thumbnail: thumb2, isVertical: true },
+  // { id: 2, src: video2, thumbnail: thumb2, isVertical: true },
   // { id: 3, src: video3, thumbnail: thumb3, isVertical: true },
   // { id: 4, src: video4, thumbnail: thumb4, isVertical: true },
   // { id: 5, src: video5, thumbnail: thumb5, isVertical: true },
-  // { id: 6, src: video6, thumbnail: thumb6, isVertical: true },
+  { id: 6, src: video6, thumbnail: thumb6, isVertical: true },
   // { id: 7, src: video7, thumbnail: thumb7, isVertical: true },
   // { id: 8, src: video8, thumbnail: thumb8, isVertical: true },
   // { id: 9, src: video9, thumbnail: thumb9, isVertical: true },
