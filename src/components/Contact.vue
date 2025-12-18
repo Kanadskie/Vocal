@@ -492,7 +492,7 @@ const handleFocus = (field) => {
                 </label>
                 <span class="text-xs text-gray-500">{{ form.name.length }}/50</span>
               </div>
-              <div class="relative bg-gray-900">
+              <div class="relative">
                 <input
                   v-model="form.name"
                   @focus="() => handleFocus('name')"
