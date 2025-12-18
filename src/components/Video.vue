@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
 // Импорт видео
 import video1 from '@/assets/video/v1.mp4'
@@ -52,6 +53,82 @@ const tooltipPosition = ref(0)
 // Состояние для скрытия инструментов
 const showControls = ref(false)
 let controlsTimeout = null
+
+// Refs для анимаций
+const titleRef = ref(null)
+const subtitleRef = ref(null)
+const videoPlayerRef = ref(null)
+const galleryTitleRef = ref(null)
+
+// Инициализируем массив рефов для миниатюр
+const thumbnailRefs = ref([])
+
+// Анимации
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
+
+const subtitleAnimation = useRevealAnimation({
+  elementRef: subtitleRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const videoPlayerAnimation = useRevealAnimation({
+  elementRef: videoPlayerRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 500,
+})
+
+const galleryTitleAnimation = useRevealAnimation({
+  elementRef: galleryTitleRef,
+  direction: 'left',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 600,
+})
+
+// Создаем анимации для миниатюр
+const thumbnailAnimations = videos.value.map((_, index) => {
+  const thumbnailRef = ref(null)
+  thumbnailRefs.value[index] = thumbnailRef
+
+  return useRevealAnimation({
+    elementRef: thumbnailRef,
+    direction: 'up',
+    distance: 30,
+    duration: 700,
+    triggerOnScroll: true,
+    delay: 700 + index * 100,
+  })
+})
+
+// Функция для установки ref миниатюры
+const setThumbnailRef = (el, index) => {
+  if (el && thumbnailRefs.value[index]) {
+    thumbnailRefs.value[index].value = el
+  }
+}
+
+// Функция для получения стилей миниатюры
+const getThumbnailStyles = (index) => {
+  if (thumbnailAnimations[index]) {
+    return thumbnailAnimations[index].animationStyles.value
+  }
+  return {}
+}
 
 const activeVideo = computed(() => videos.value[activeIndex.value])
 
@@ -283,15 +360,23 @@ onMounted(() => {
     <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
       <!-- Заголовок -->
       <div class="text-center mb-12 lg:mb-16">
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6">
+        <h2
+          ref="titleRef"
+          :style="titleAnimation.animationStyles.value"
+          class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6"
+        >
           <span
             class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 font-bold"
             >Видео</span
           >
         </h2>
-        <p class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-3xl mx-auto">
-          Посмотрите видеоролики, на которых мои ученики исполняют различные песни. От первых нот до
-          уверенного пения на сцене.
+        <p
+          ref="subtitleRef"
+          :style="subtitleAnimation.animationStyles.value"
+          class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-3xl mx-auto"
+        >
+          Посмотрите видеоролики, на которых мои ученики исполняют различные песни, от первых нот до
+          уверенного пения на сцене
         </p>
       </div>
 
@@ -300,6 +385,8 @@ onMounted(() => {
         <!-- Видео плеер -->
         <div class="lg:col-span-1">
           <div
+            ref="videoPlayerRef"
+            :style="videoPlayerAnimation.animationStyles.value"
             class="relative"
             @mouseenter="showVideoControls"
             @mousemove="showVideoControls"
@@ -308,7 +395,7 @@ onMounted(() => {
             <!-- Основной контейнер видео -->
             <div
               :class="[
-                'relative bg-gray-900 border-2 border-pink-500',
+                'relative bg-gray-900 border border-pink-500',
                 isTransitioning ? 'opacity-50' : 'opacity-100',
                 activeVideo.isVertical ? 'aspect-[9/16] max-h-[500px] mx-auto' : 'aspect-video',
               ]"
@@ -518,7 +605,12 @@ onMounted(() => {
         <!-- Галерея -->
         <div class="md:col-span-1">
           <div class="space-y-4 h-full flex flex-col">
-            <div class="bg-gray-800/50 p-4" style="border-radius: 0.75rem">
+            <div
+              ref="galleryTitleRef"
+              :style="galleryTitleAnimation.animationStyles.value"
+              class="bg-gray-800/50 p-4"
+              style="border-radius: 0.75rem"
+            >
               <h2 class="text-lg font-medium text-white mb-4 flex items-center gap-2">
                 <svg class="w-5 h-5 text-pink-400" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M4 6h16v12H4z" fill="none" />
@@ -536,6 +628,8 @@ onMounted(() => {
                 <button
                   v-for="(video, index) in videos"
                   :key="video.id"
+                  :ref="(el) => setThumbnailRef(el, index)"
+                  :style="getThumbnailStyles(index)"
                   @click="goToVideo(index)"
                   :disabled="isTransitioning"
                   :class="[

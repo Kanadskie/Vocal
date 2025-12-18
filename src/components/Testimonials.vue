@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
 const testimonials = [
   {
@@ -37,6 +38,82 @@ const testimonials = [
 const currentIndex = ref(0)
 const isAutoPlaying = ref(true)
 const autoPlayInterval = ref(null)
+
+// Refs для анимаций
+const titleRef = ref(null)
+const subtitleRef = ref(null)
+const testimonialCardRef = ref(null)
+const navigationRef = ref(null)
+
+// Инициализируем массив рефов для индикаторов
+const indicatorRefs = ref([])
+
+// Анимации
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
+
+const subtitleAnimation = useRevealAnimation({
+  elementRef: subtitleRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const testimonialCardAnimation = useRevealAnimation({
+  elementRef: testimonialCardRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 500,
+})
+
+const navigationAnimation = useRevealAnimation({
+  elementRef: navigationRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 600,
+})
+
+// Создаем анимации для индикаторов
+const indicatorAnimations = testimonials.map((_, index) => {
+  const indicatorRef = ref(null)
+  indicatorRefs.value[index] = indicatorRef
+
+  return useRevealAnimation({
+    elementRef: indicatorRef,
+    direction: 'up',
+    distance: 20,
+    duration: 700,
+    triggerOnScroll: true,
+    delay: 700 + index * 100,
+  })
+})
+
+// Функция для установки ref индикатора
+const setIndicatorRef = (el, index) => {
+  if (el && indicatorRefs.value[index]) {
+    indicatorRefs.value[index].value = el
+  }
+}
+
+// Функция для получения стилей индикатора
+const getIndicatorStyles = (index) => {
+  if (indicatorAnimations[index]) {
+    return indicatorAnimations[index].animationStyles.value
+  }
+  return {}
+}
 
 const currentTestimonial = computed(() => testimonials[currentIndex.value])
 
@@ -98,80 +175,43 @@ onUnmounted(() => {
     <div class="max-w-6xl mx-auto relative z-10">
       <!-- Заголовок -->
       <div class="text-center mb-12 lg:mb-16">
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6">
+        <h2
+          ref="titleRef"
+          :style="titleAnimation.animationStyles.value"
+          class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6"
+        >
           <span
             class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 font-bold"
             >Отзывы учеников</span
           >
         </h2>
-        <p class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-          Реальные истории и достижения моих студентов
+        <p
+          ref="subtitleRef"
+          :style="subtitleAnimation.animationStyles.value"
+          class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed"
+        >
+          Реальные истории и достижения моих учеников
         </p>
       </div>
 
       <!-- Основной контент -->
       <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <!-- Навигационные кнопки для мобильных -->
-        <!-- <div class="flex justify-between items-center mb-6">
-          <button
-            @click="prev"
-            class="cursor-pointer p-3 rounded-full bg-gray-900 hover:bg-gray-700 text-white transition-all duration-300 hover:scale-110 active:scale-95"
-            aria-label="Предыдущий отзыв"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </button>
-
-          <div class="flex items-center space-x-2 text-sm text-gray-400">
-            <button
-              @click="toggleAutoPlay"
-              class="p-2 hover:text-pink-500 transition-colors"
-              :class="{ 'text-pink-500': isAutoPlaying }"
-            >
-              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                <path v-if="isAutoPlaying" d="M6 4h4v16H6zM14 4h4v16h-4z" />
-                <path v-else d="M8 5v14l11-7z" />
-              </svg>
-            </button>
-            <span>{{ currentIndex + 1 }} / {{ testimonials.length }}</span>
-          </div>
-
-          <button
-            @click="next"
-            class="cursor-pointer p-3 rounded-full bg-gray-900 hover:bg-gray-700 text-white transition-all duration-300 hover:scale-110 active:scale-95"
-            aria-label="Следующий отзыв"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </button>
-        </div> -->
-
         <!-- Карточка отзыва -->
         <div class="lg:col-span-8">
           <div
-            class="bg-gray-900 p-6 sm:p-8 lg:p-12 rounded-2xl lg:rounded-3xl border-2 border-pink-500 shadow-2xl transition-all duration-500 ease-out relative"
+            ref="testimonialCardRef"
+            :style="testimonialCardAnimation.animationStyles.value"
+            class="bg-gray-900 p-6 sm:p-8 lg:p-12 rounded-2xl lg:rounded-3xl border border-pink-500 shadow-2xl transition-all duration-500 ease-out relative"
           >
             <!-- Розовые кавычки через псевдоэлементы -->
             <p
               class="text-lg sm:text-xl lg:text-2xl text-gray-300 mb-6 lg:mb-8 leading-relaxed lg:leading-loose relative"
             >
-              <span class="text-3xl lg:text-4xl text-pink-500 absolute -top-2 -left-2">“</span>
+              <span class="text-3xl lg:text-4xl text-pink-500 absolute -top-2 -left-2">"</span>
               <span class="block pl-6 text-base sm:text-lg lg:text-xl leading-relaxed">{{
                 currentTestimonial.text
               }}</span>
-              <span class="text-3xl lg:text-4xl text-pink-500 absolute -bottom-4 -right-2">”</span>
+              <span class="text-3xl lg:text-4xl text-pink-500 absolute -bottom-4 -right-2">"</span>
             </p>
 
             <!-- Рейтинг и информация -->
@@ -207,32 +247,18 @@ onUnmounted(() => {
         </div>
 
         <!-- Навигация для десктопа -->
-        <div class="lg:col-span-4 space-y-6">
-          <!-- <button
-            @click="prev"
-            class="cursor-pointer w-full p-4 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white transition-all duration-300 hover:scale-105 active:scale-95 flex items-center justify-center space-x-3 group"
-          >
-            <svg
-              class="w-6 h-6 transform group-hover:-translate-x-1 transition-transform"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            <span class="text-lg">Предыдущий</span>
-          </button> -->
-
+        <div
+          ref="navigationRef"
+          :style="navigationAnimation.animationStyles.value"
+          class="lg:col-span-4 space-y-6"
+        >
           <!-- Индикаторы -->
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3">
             <button
               v-for="(testimonial, index) in testimonials"
               :key="index"
+              :ref="(el) => setIndicatorRef(el, index)"
+              :style="getIndicatorStyles(index)"
               @click="goToSlide(index)"
               :class="[
                 'p-4 rounded-xl text-left transition-all duration-300 border-2',
@@ -252,26 +278,6 @@ onUnmounted(() => {
               <p class="text-xs text-gray-400 line-clamp-2">{{ testimonial.text }}</p>
             </button>
           </div>
-
-          <!-- <button
-            @click="next"
-            class="cursor-pointer w-full p-4 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white transition-all duration-300 hover:scale-105 active:scale-95 flex items-center justify-center space-x-3 group"
-          >
-            <span class="text-lg">Следующий</span>
-            <svg
-              class="w-6 h-6 transform group-hover:translate-x-1 transition-transform"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </button> -->
         </div>
       </div>
     </div>

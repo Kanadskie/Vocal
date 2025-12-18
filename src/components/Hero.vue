@@ -1,13 +1,47 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import microphone from '@/assets/microphone.jpg'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
-const isVisible = ref(false)
+// Основной контент - анимация при загрузке (НЕ при скролле)
+const mainContent = useRevealAnimation({
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: false, // ИЗМЕНИЛ: false для загрузки
+  delay: 200,
+})
 
+// Статистика - анимация при загрузке с большей задержкой
+const stats = useRevealAnimation({
+  direction: 'left',
+  distance: 30,
+  duration: 2000,
+  triggerOnScroll: false, // ИЗМЕНИЛ: false для загрузки
+  delay: 800,
+})
+
+// Для отладки
 onMounted(() => {
+  console.log('Hero component mounted')
+  console.log('Main content ref:', mainContent.elementRef.value)
+  console.log('Stats ref:', stats.elementRef.value)
+
+  // Принудительно запускаем анимацию через 1 секунду если не сработало
   setTimeout(() => {
-    isVisible.value = true
-  }, 100)
+    console.log('Checking animation status:')
+    console.log('Main content revealed:', mainContent.isRevealed.value)
+    console.log('Stats revealed:', stats.isRevealed.value)
+
+    if (!mainContent.isRevealed.value) {
+      console.log('Manually revealing main content')
+      mainContent.reveal()
+    }
+    if (!stats.isRevealed.value) {
+      console.log('Manually revealing stats')
+      stats.reveal()
+    }
+  }, 1000)
 })
 </script>
 
@@ -24,13 +58,12 @@ onMounted(() => {
       <div class="absolute inset-0 bg-black/60"></div>
     </div>
 
-    <!-- Контентный блок - исправленное центрирование -->
+    <!-- Контентный блок -->
     <div class="relative z-10 w-full h-full flex items-center justify-center">
       <div
-        :class="[
-          'flex flex-col items-center justify-center text-center w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 transition-all duration-1000 ease-out',
-          isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10',
-        ]"
+        ref="mainContent.elementRef"
+        :style="mainContent.animationStyles.value"
+        class="flex flex-col items-center justify-center text-center w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
       >
         <!-- Заголовок -->
         <h1
@@ -78,6 +111,8 @@ onMounted(() => {
         <!-- Статистика -->
         <div
           class="mt-8 sm:mt-12 lg:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 text-white max-w-4xl"
+          :style="stats.animationStyles.value"
+          ref="stats.elementRef"
         >
           <div class="flex flex-col items-center p-4">
             <div class="text-2xl sm:text-3xl font-bold text-pink-400 mb-2">15+</div>

@@ -1,5 +1,78 @@
 <script setup>
 import { ref } from 'vue'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
+
+// Refs для элементов
+const titleRef = ref(null)
+const descriptionRef = ref(null)
+const switcherRef = ref(null)
+const onlineCardRef = ref(null)
+const infoBlockRef = ref(null)
+
+// Массив для refs карточек - инициализируем как массив ref'ов
+const cardRefs = ref(
+  Array(3)
+    .fill()
+    .map(() => ref(null))
+)
+
+// Анимации
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
+
+const descriptionAnimation = useRevealAnimation({
+  elementRef: descriptionRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const switcherAnimation = useRevealAnimation({
+  elementRef: switcherRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const onlineCardAnimation = useRevealAnimation({
+  elementRef: onlineCardRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const infoBlockAnimation = useRevealAnimation({
+  elementRef: infoBlockRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 800,
+})
+
+// Создаем анимации для карточек
+const cardAnimations = cardRefs.value.map((cardRef, index) =>
+  useRevealAnimation({
+    elementRef: cardRef,
+    direction: 'up',
+    distance: 40,
+    duration: 800,
+    triggerOnScroll: true,
+    delay: 600 + index * 100,
+  })
+)
 
 const cities = {
   moscow: [
@@ -66,7 +139,6 @@ const cities = {
   ],
 }
 
-// Независимая карточка для Online уроков
 const onlineProgram = {
   title: 'Online урок',
   desc: 'Основы дыхания, постановка голоса, снятие зажимов и работа с интонацией. Идеально для первого знакомства с вокалом.',
@@ -82,6 +154,21 @@ const programs = ref(cities[currentCity.value])
 const switchCity = (city) => {
   currentCity.value = city
   programs.value = cities[city]
+}
+
+// Функция для установки ref карточки
+const setCardRef = (el, index) => {
+  if (el && cardRefs.value[index]) {
+    cardRefs.value[index].value = el
+  }
+}
+
+// Функция для получения стилей карточки
+const getCardStyles = (index) => {
+  if (cardAnimations[index]) {
+    return cardAnimations[index].animationStyles.value
+  }
+  return {}
 }
 </script>
 
@@ -104,24 +191,35 @@ const switchCity = (city) => {
     <div class="max-w-6xl mx-auto relative z-20">
       <!-- Заголовок -->
       <div class="text-center mb-12 lg:mb-16">
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-white mb-4 lg:mb-6">
+        <h2
+          ref="titleRef"
+          :style="titleAnimation.animationStyles.value"
+          class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-white mb-4 lg:mb-6"
+        >
           <span
             class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 font-bold"
             >Программы обучения</span
           >
         </h2>
-        <p class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-          Подберу индивидуальный путь под ваш уровень и цели. Каждое занятие - шаг к уверенному и
-          красивому пению.
+        <p
+          ref="descriptionRef"
+          :style="descriptionAnimation.animationStyles.value"
+          class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed"
+        >
+          Подберу индивидуальный путь под ваш уровень и цели, каждое занятие - шаг к уверенному и
+          красивому пению
         </p>
       </div>
 
-      <!-- Переключатель городов с анимацией -->
-      <div class="flex justify-center mb-12">
+      <!-- Переключатель городов -->
+      <div
+        ref="switcherRef"
+        :style="switcherAnimation.animationStyles.value"
+        class="flex justify-center mb-12"
+      >
         <div
           class="relative bg-gray-900/50 backdrop-blur-sm rounded-2xl p-1 border border-gray-700"
         >
-          <!-- Анимированный фон -->
           <div
             class="absolute top-1 bottom-1 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 transition-all duration-500 ease-in-out shadow-lg"
             :class="[
@@ -154,11 +252,13 @@ const switchCity = (city) => {
         </div>
       </div>
 
-      <!-- Карточки основных программ -->
+      <!-- Карточки программ -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-8 lg:mb-12">
         <div
           v-for="(program, index) in programs"
           :key="index"
+          :ref="(el) => setCardRef(el, index)"
+          :style="getCardStyles(index)"
           :class="[
             'relative bg-gradient-to-b from-gray-900 to-gray-800 p-6 sm:p-8 rounded-2xl lg:rounded-3xl border-2 transition-all duration-500 ease-out hover:transform-gpu',
             program.popular
@@ -233,9 +333,11 @@ const switchCity = (city) => {
         </div>
       </div>
 
-      <!-- Онлайн карточка - не зависит от города -->
+      <!-- Онлайн карточка -->
       <div class="flex justify-center">
         <div
+          ref="onlineCardRef"
+          :style="onlineCardAnimation.animationStyles.value"
           class="relative bg-gray-900 p-6 sm:p-8 rounded-2xl lg:rounded-3xl border-2 border-blue-500/50 w-full max-w-lg transition-all duration-500 ease-out hover:transform-gpu hover:scale-102 hover:border-blue-400/70"
         >
           <!-- Онлайн бейдж -->
@@ -287,8 +389,12 @@ const switchCity = (city) => {
         </div>
       </div>
 
-      <!-- Дополнительная информация -->
-      <div class="text-center mt-12 lg:mt-16">
+      <!-- Инфо блок -->
+      <div
+        ref="infoBlockRef"
+        :style="infoBlockAnimation.animationStyles.value"
+        class="text-center mt-12 lg:mt-16"
+      >
         <div
           class="inline-flex flex-col sm:flex-row items-center gap-4 sm:gap-8 p-6 bg-white/5 rounded-2xl backdrop-blur-sm border border-white/10"
         >

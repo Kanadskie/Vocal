@@ -1,58 +1,117 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import teacher from '@/assets/teacher4.jpeg'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
-const sectionRef = ref(null)
-const isVisible = ref(false)
+// Создаем рефы для элементов
+const titleRef = ref(null)
+const contentRef = ref(null)
+const badgesRef = ref(null)
+const tagsRef = ref(null)
+const imageRef = ref(null)
+const imageBadge1Ref = ref(null)
+const imageBadge2Ref = ref(null)
 
-const initIntersectionObserver = () => {
-  if (!sectionRef.value) return
+// Инициализируем рефы для тегов
+const tagRefs = ref(
+  Array(7)
+    .fill()
+    .map(() => ref(null))
+)
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          isVisible.value = true
-          observer.unobserve(entry.target)
-        }
-      })
-    },
-    {
-      threshold: 0.3,
-      rootMargin: '0px 0px -50px 0px',
-    }
-  )
+// Правильно используем useRevealAnimation
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
 
-  observer.observe(sectionRef.value)
-  return observer
+const contentAnimation = useRevealAnimation({
+  elementRef: contentRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const badgesAnimation = useRevealAnimation({
+  elementRef: badgesRef,
+  direction: 'up',
+  distance: 20,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 500,
+})
+
+const imageAnimation = useRevealAnimation({
+  elementRef: imageRef,
+  direction: 'left',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 600,
+})
+
+const imageBadge1Animation = useRevealAnimation({
+  elementRef: imageBadge1Ref,
+  direction: 'left',
+  distance: 20,
+  duration: 700,
+  triggerOnScroll: true,
+  delay: 700,
+})
+
+const imageBadge2Animation = useRevealAnimation({
+  elementRef: imageBadge2Ref,
+  direction: 'up',
+  distance: 20,
+  duration: 700,
+  triggerOnScroll: true,
+  delay: 800,
+})
+
+// Создаем анимации для тегов
+const tagAnimations = tagRefs.value.map((tagRef, index) =>
+  useRevealAnimation({
+    elementRef: tagRef,
+    direction: 'right',
+    distance: 20,
+    duration: 600,
+    triggerOnScroll: true,
+    delay: 900 + index * 50,
+  })
+)
+
+// Функция для установки ref тега
+const setTagRef = (el, index) => {
+  if (el && tagRefs.value[index]) {
+    tagRefs.value[index].value = el
+  }
 }
 
-let observer = null
-
-onMounted(() => {
-  observer = initIntersectionObserver()
-})
-
-onUnmounted(() => {
-  if (observer) {
-    observer.disconnect()
+// Функция для получения стилей тега
+const getTagStyles = (index) => {
+  if (tagAnimations[index]) {
+    return tagAnimations[index].animationStyles.value
   }
-})
+  return {}
+}
 </script>
 
 <template>
-  <section ref="sectionRef" id="about" class="scroll-mt-20">
-    <div
-      :class="[
-        'w-full py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gray-900 transition-all duration-700 ease-out',
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8',
-      ]"
-    >
+  <section id="about" class="scroll-mt-20">
+    <div class="w-full py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gray-900">
       <div class="max-w-6xl mx-auto">
         <div class="grid lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16 items-center">
           <!-- Текстовый контент -->
           <div class="order-2 lg:order-1">
             <h2
+              ref="titleRef"
+              :style="titleAnimation.animationStyles.value"
               class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-light mb-6 lg:mb-8 text-white leading-tight"
             >
               <span
@@ -61,7 +120,11 @@ onUnmounted(() => {
               >
             </h2>
 
-            <div class="space-y-4 lg:space-y-6">
+            <div
+              ref="contentRef"
+              :style="contentAnimation.animationStyles.value"
+              class="space-y-4 lg:space-y-6"
+            >
               <p class="text-sm sm:text-lg lg:text-xl text-gray-300 leading-relaxed">
                 Меня зовут <span class="text-pink-400">Ирина</span>, я профессиональный педагог по
                 вокалу с <span class="text-pink-400">15-летним стажем</span>. Классическое
@@ -80,7 +143,11 @@ onUnmounted(() => {
             </div>
 
             <!-- Уникальные бейджи для этой секции -->
-            <div class="mt-8 lg:mt-12 grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+            <div
+              ref="badgesRef"
+              :style="badgesAnimation.animationStyles.value"
+              class="mt-8 lg:mt-12 grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6"
+            >
               <div
                 class="text-center p-4 bg-white/5 rounded-lg backdrop-blur-sm border border-pink-500/20"
               >
@@ -104,46 +171,37 @@ onUnmounted(() => {
             <!-- Дополнительные специализации -->
             <div class="mt-6 lg:mt-8 flex flex-wrap gap-3">
               <span
-                class="px-3 py-1 bg-pink-500/20 text-pink-300 rounded-full text-sm border border-pink-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
+                v-for="(tag, index) in [
+                  'Хип-Хоп',
+                  'R&B',
+                  'Джаз',
+                  'Рок',
+                  'Русская',
+                  'Зарубежная',
+                  'Восточная',
+                ]"
+                :key="index"
+                :ref="(el) => setTagRef(el, index)"
+                :style="getTagStyles(index)"
+                :class="[
+                  'px-3 py-1 rounded-full text-sm border cursor-pointer hover:scale-105 transition-transform duration-200',
+                  index % 2 === 0
+                    ? 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+                    : 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+                ]"
               >
-                Хип-Хоп
-              </span>
-              <span
-                class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm border border-purple-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                R&B
-              </span>
-              <span
-                class="px-3 py-1 bg-pink-500/20 text-pink-300 rounded-full text-sm border border-pink-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                Джаз
-              </span>
-              <span
-                class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm border border-purple-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                Рок
-              </span>
-              <span
-                class="px-3 py-1 bg-pink-500/20 text-pink-300 rounded-full text-sm border border-pink-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                Русская
-              </span>
-              <span
-                class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full text-sm border border-purple-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                Зарубежная
-              </span>
-              <span
-                class="px-3 py-1 bg-pink-500/20 text-pink-300 rounded-full text-sm border border-pink-500/30 cursor-pointer hover:scale-105 transition-transform duration-200"
-              >
-                Восточная
+                {{ tag }}
               </span>
             </div>
           </div>
 
           <!-- Изображение -->
           <div class="order-1 lg:order-2 relative">
-            <div class="relative group">
+            <div
+              ref="imageRef"
+              :style="imageAnimation.animationStyles.value"
+              class="relative group"
+            >
               <img
                 :src="teacher"
                 alt="Преподаватель по вокалу"
@@ -159,6 +217,8 @@ onUnmounted(() => {
 
               <!-- Обновленный бейдж -->
               <div
+                ref="imageBadge1Ref"
+                :style="imageBadge1Animation.animationStyles.value"
                 class="absolute -top-4 -right-4 bg-gradient-to-r from-pink-500 to-purple-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg transform group-hover:scale-110 transition-transform duration-300"
               >
                 Профессиональный педагог
@@ -166,6 +226,8 @@ onUnmounted(() => {
 
               <!-- Дополнительный бейдж в левом нижнем углу -->
               <div
+                ref="imageBadge2Ref"
+                :style="imageBadge2Animation.animationStyles.value"
                 class="absolute -bottom-4 -left-4 bg-white/10 backdrop-blur-md text-white px-4 py-2 rounded-full text-sm font-medium border border-white/20 shadow-lg"
               >
                 Уроки Онлайн / Офлайн

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
 // Пример импорта изображений
 import photo1 from '@/assets/gallery/s1.jpg'
@@ -28,6 +29,63 @@ const photos = ref([
 
 const selectedPhoto = ref(null)
 const showModal = ref(false)
+
+// Создаем рефы для элементов
+const titleRef = ref(null)
+const subtitleRef = ref(null)
+
+// Инициализируем массив рефов для фотографий
+const photoRefs = ref([])
+
+// Правильно используем useRevealAnimation
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
+
+const subtitleAnimation = useRevealAnimation({
+  elementRef: subtitleRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+// Создаем анимации для фотографий
+const photoAnimations = photos.value.map((_, index) => {
+  // Создаем ref для каждой фотографии
+  const photoRef = ref(null)
+  photoRefs.value[index] = photoRef
+
+  return useRevealAnimation({
+    elementRef: photoRef,
+    direction: 'up',
+    distance: 30,
+    duration: 800,
+    triggerOnScroll: true,
+    delay: 500 + index * 100,
+  })
+})
+
+// Функция для установки ref фотографии
+const setPhotoRef = (el, index) => {
+  if (el && photoRefs.value[index]) {
+    photoRefs.value[index].value = el
+  }
+}
+
+// Функция для получения стилей фотографии
+const getPhotoStyles = (index) => {
+  if (photoAnimations[index]) {
+    return photoAnimations[index].animationStyles.value
+  }
+  return {}
+}
 
 const openModal = (photo) => {
   selectedPhoto.value = photo
@@ -60,24 +118,33 @@ const closeModal = () => {
     <div class="max-w-6xl mx-auto">
       <!-- Заголовок -->
       <div class="text-center mb-12 lg:mb-16">
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6">
+        <h2
+          ref="titleRef"
+          :style="titleAnimation.animationStyles.value"
+          class="text-3xl sm:text-4xl lg:text-5xl font-light text-white mb-4 lg:mb-6"
+        >
           <span
             class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 font-bold"
             >Фото</span
           >
         </h2>
-        <p class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-          Нажмите на фото для увеличения. Познакомьтесь с процессом и результатами, которых можете
-          достичь.
+        <p
+          ref="subtitleRef"
+          :style="subtitleAnimation.animationStyles.value"
+          class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed"
+        >
+          Познакомьтесь с процессом и результатами, которых можете достичь
         </p>
       </div>
 
       <!-- Галерея фото -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
         <div
-          v-for="photo in photos"
+          v-for="(photo, index) in photos"
           :key="photo.id"
-          class="group relative overflow-hidden rounded-xl lg:rounded-2xl cursor-pointer border-2 border-pink-500"
+          :ref="(el) => setPhotoRef(el, index)"
+          :style="getPhotoStyles(index)"
+          class="group relative overflow-hidden rounded-xl lg:rounded-2xl cursor-pointer border border-gray-800 hover:border-pink-500 transition-colors duration-300"
           @click="openModal(photo)"
         >
           <!-- Фото -->
@@ -164,5 +231,27 @@ const closeModal = () => {
   .lg\:h-64 {
     height: 16rem;
   }
+}
+
+/* Анимация для модального окна */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active,
+.modal-leave-active {
+  transition: all 0.3s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
 }
 </style>

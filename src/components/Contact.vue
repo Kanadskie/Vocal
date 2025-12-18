@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
+import { useRevealAnimation } from '@/composables/useRevealAnimation'
 
 const form = reactive({
   name: '',
@@ -9,17 +10,16 @@ const form = reactive({
 })
 
 const validation = reactive({
-  name: { isValid: true, message: '' },
-  contact: { isValid: true, message: '' },
-  goal: { isValid: true, message: '' },
-  message: { isValid: true, message: '' },
+  name: { isValid: false, message: '', touched: false },
+  contact: { isValid: false, message: '', touched: false },
+  goal: { isValid: false, message: '', touched: false },
+  message: { isValid: true, message: '', touched: false },
 })
 
 const state = reactive({
   isSent: false,
   isLoading: false,
   error: null,
-  submitted: false,
 })
 
 const activeGoal = ref(null)
@@ -34,84 +34,265 @@ const goals = [
   { id: 6, text: 'Другое', icon: '✨', color: 'from-gray-500 to-gray-600' },
 ]
 
-// Валидация
+// Refs для анимаций
+const titleRef = ref(null)
+const subtitleRef = ref(null)
+const stepsRef = ref(null)
+const formRef = ref(null)
+const benefitsRef = ref(null)
+const contactsRef = ref(null)
+
+// Инициализируем массив рефов для целей
+const goalRefs = ref([])
+
+// Анимации
+const titleAnimation = useRevealAnimation({
+  elementRef: titleRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 300,
+})
+
+const subtitleAnimation = useRevealAnimation({
+  elementRef: subtitleRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 400,
+})
+
+const stepsAnimation = useRevealAnimation({
+  elementRef: stepsRef,
+  direction: 'up',
+  distance: 20,
+  duration: 700,
+  triggerOnScroll: true,
+  delay: 500,
+})
+
+const formAnimation = useRevealAnimation({
+  elementRef: formRef,
+  direction: 'up',
+  distance: 40,
+  duration: 1000,
+  triggerOnScroll: true,
+  delay: 600,
+})
+
+const benefitsAnimation = useRevealAnimation({
+  elementRef: benefitsRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 700,
+})
+
+const contactsAnimation = useRevealAnimation({
+  elementRef: contactsRef,
+  direction: 'up',
+  distance: 30,
+  duration: 800,
+  triggerOnScroll: true,
+  delay: 800,
+})
+
+// Создаем анимации для целей
+const goalAnimations = goals.map((_, index) => {
+  const goalRef = ref(null)
+  goalRefs.value[index] = goalRef
+
+  return useRevealAnimation({
+    elementRef: goalRef,
+    direction: 'up',
+    distance: 20,
+    duration: 700,
+    triggerOnScroll: true,
+    delay: 900 + index * 50,
+  })
+})
+
+// Функция для установки ref цели
+const setGoalRef = (el, index) => {
+  if (el && goalRefs.value[index]) {
+    goalRefs.value[index].value = el
+  }
+}
+
+// Функция для получения стилей цели
+const getGoalStyles = (index) => {
+  if (goalAnimations[index]) {
+    return goalAnimations[index].animationStyles.value
+  }
+  return {}
+}
+
+// Валидационные функции
 const validateName = () => {
-  if (!form.name.trim()) {
-    validation.name = { isValid: false, message: 'Введите ваше имя' }
-    return false
+  const trimmedName = form.name.trim()
+
+  if (!trimmedName) {
+    return { isValid: false, message: 'Введите ваше имя' }
   }
-  if (form.name.trim().length < 2) {
-    validation.name = { isValid: false, message: 'Имя должно быть не менее 2 символов' }
-    return false
+  if (trimmedName.length < 2) {
+    return { isValid: false, message: 'Имя должно быть не менее 2 символов' }
   }
-  validation.name = { isValid: true, message: '' }
-  return true
+  return { isValid: true, message: '' }
 }
 
 const validateContact = () => {
-  if (!form.contact.trim()) {
-    validation.contact = { isValid: false, message: 'Введите контактные данные' }
-    return false
+  const contact = form.contact.trim()
+
+  if (!contact) {
+    return { isValid: false, message: 'Введите контактные данные' }
   }
 
+  // Проверка email
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  const telegramRegex = /^@[\w]{5,32}$/
 
-  if (!emailRegex.test(form.contact) && !telegramRegex.test(form.contact)) {
-    validation.contact = {
+  // Проверка Telegram - минимум 3 символа после @ (включая сам @)
+  const telegramRegex = /^@[a-zA-Z0-9_]{3,31}$/
+
+  // Проверка телефона
+  const phoneRegex = /^[\d\s\-\+\(\)]{7,20}$/
+
+  const isEmail = emailRegex.test(contact)
+  const isTelegram = telegramRegex.test(contact)
+  const cleanPhone = contact.replace(/\s/g, '')
+  const isPhone = phoneRegex.test(cleanPhone) && cleanPhone.length >= 10
+
+  if (!isEmail && !isTelegram && !isPhone) {
+    return {
       isValid: false,
-      message: 'Введите email (example@mail.com) или Telegram (@username)',
+      message:
+        'Введите email (example@mail.com), Telegram (@username от 3 символов) или номер телефона',
     }
-    return false
   }
 
-  validation.contact = { isValid: true, message: '' }
-  return true
+  return { isValid: true, message: '' }
 }
 
 const validateGoal = () => {
   if (!form.goal.trim()) {
-    validation.goal = { isValid: false, message: 'Выберите цель занятий' }
-    return false
+    return { isValid: false, message: 'Выберите цель занятий' }
   }
-  validation.goal = { isValid: true, message: '' }
-  return true
+  return { isValid: true, message: '' }
 }
 
 const validateMessage = () => {
   if (form.message.length > 500) {
-    validation.message = { isValid: false, message: 'Сообщение не должно превышать 500 символов' }
-    return false
+    return { isValid: false, message: 'Сообщение не должно превышать 500 символов' }
   }
-  validation.message = { isValid: true, message: '' }
-  return true
+  return { isValid: true, message: '' }
+}
+
+// Обновление шагов формы
+const updateFormSteps = () => {
+  if (validation.name.isValid && validation.contact.isValid && validation.goal.isValid) {
+    formSteps.value = 3
+  } else if (validation.name.isValid && validation.contact.isValid) {
+    formSteps.value = 2
+  } else if (validation.name.isValid) {
+    formSteps.value = 1
+  } else {
+    formSteps.value = 0
+  }
+}
+
+// Автоматическая валидация при изменении полей
+watch(
+  () => form.name,
+  (newVal) => {
+    validation.name.touched = newVal.length > 0
+    validation.name = { ...validateName(), touched: newVal.length > 0 }
+
+    // Если имя стало невалидным, сбрасываем контакт и цель
+    if (!validation.name.isValid) {
+      form.contact = ''
+      form.goal = ''
+      activeGoal.value = null
+      validation.contact = { isValid: false, message: '', touched: false }
+      validation.goal = { isValid: false, message: '', touched: false }
+    }
+
+    updateFormSteps()
+  },
+  { immediate: true }
+)
+
+watch(
+  () => form.contact,
+  (newVal) => {
+    validation.contact.touched = newVal.length > 0
+    validation.contact = { ...validateContact(), touched: newVal.length > 0 }
+
+    // Если контакт стал невалидным, сбрасываем цель
+    if (!validation.contact.isValid) {
+      form.goal = ''
+      activeGoal.value = null
+      validation.goal = { isValid: false, message: '', touched: false }
+    }
+
+    updateFormSteps()
+  },
+  { immediate: true }
+)
+
+watch(
+  () => form.goal,
+  () => {
+    validation.goal.touched = form.goal.length > 0
+    validation.goal = { ...validateGoal(), touched: form.goal.length > 0 }
+    updateFormSteps()
+  },
+  { immediate: true }
+)
+
+watch(
+  () => form.message,
+  () => {
+    validation.message.touched = form.message.length > 0
+    validation.message = { ...validateMessage(), touched: form.message.length > 0 }
+  }
+)
+
+// Проверка всей формы при отправке
+const validateForm = () => {
+  // Отмечаем все поля как touched для отображения ошибок
+  validation.name.touched = true
+  validation.contact.touched = true
+  validation.goal.touched = true
+
+  const nameValidation = validateName()
+  const contactValidation = validateContact()
+  const goalValidation = validateGoal()
+
+  validation.name = { ...nameValidation, touched: true }
+  validation.contact = { ...contactValidation, touched: true }
+  validation.goal = { ...goalValidation, touched: true }
+
+  return nameValidation.isValid && contactValidation.isValid && goalValidation.isValid
 }
 
 const isValidForm = computed(() => {
-  return validateName() && validateContact() && validateGoal()
+  return validation.name.isValid && validation.contact.isValid && validation.goal.isValid
 })
 
-// Автоматическая валидация при изменении
-watch(
-  () => form.name,
-  () => state.submitted && validateName()
-)
-watch(
-  () => form.contact,
-  () => state.submitted && validateContact()
-)
-watch(
-  () => form.goal,
-  () => state.submitted && validateGoal()
-)
-watch(
-  () => form.message,
-  () => validateMessage()
-)
-
 const selectGoal = (goal) => {
-  form.goal = goal.text
-  activeGoal.value = goal.id
+  // Если кликаем на уже выбранную цель - снимаем выбор
+  if (activeGoal.value === goal.id) {
+    form.goal = ''
+    activeGoal.value = null
+    validation.goal = { isValid: false, message: '', touched: true }
+  } else {
+    form.goal = goal.text
+    activeGoal.value = goal.id
+    validation.goal = { isValid: true, message: '', touched: true }
+  }
+  updateFormSteps()
 }
 
 const resetForm = () => {
@@ -122,30 +303,46 @@ const resetForm = () => {
   activeGoal.value = null
   formSteps.value = 0
   state.error = null
-  state.submitted = false
 
   // Сброс валидации
   Object.keys(validation).forEach((key) => {
-    validation[key] = { isValid: true, message: '' }
+    validation[key] = { isValid: false, message: '', touched: false }
   })
+  validation.message = { isValid: true, message: '', touched: false }
+}
+
+// Форматирование контакта для Telegram
+const formatContactForTelegram = (contact) => {
+  const trimmedContact = contact.trim()
+
+  const telegramRegex = /^(@?[a-zA-Z0-9_]{3,31})$/
+
+  if (telegramRegex.test(trimmedContact) && !trimmedContact.startsWith('@')) {
+    return `@${trimmedContact}`
+  }
+
+  return trimmedContact
 }
 
 const handleSubmit = async (e) => {
   e.preventDefault()
-  state.submitted = true
 
-  if (!validateName() || !validateContact() || !validateGoal()) {
+  // Валидируем всю форму
+  if (!validateForm()) {
     return
   }
 
   state.isLoading = true
   state.error = null
 
+  // Форматируем контакт для отображения
+  const formattedContact = formatContactForTelegram(form.contact)
+
   const message = `
 🎵 <b>НОВАЯ ЗАЯВКА НА ПРОБНЫЙ УРОК!</b>
 
 👤 <b>Имя:</b> ${form.name.trim()}
-📞 <b>Контакт:</b> ${form.contact.trim()}
+📞 <b>Контакт:</b> ${formattedContact}
 🎯 <b>Цель:</b> ${form.goal}
 💬 <b>Сообщение:</b> ${form.message.trim() || 'Не указано'}
 
@@ -188,6 +385,11 @@ const handleSubmit = async (e) => {
     state.isLoading = false
   }
 }
+
+// Обработчик фокуса
+const handleFocus = (field) => {
+  validation[field].touched = true
+}
 </script>
 
 <template>
@@ -207,9 +409,6 @@ const handleSubmit = async (e) => {
     ></div>
 
     <!-- Волны декоративные -->
-    <!-- <div
-      class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-transparent via-pink-500/30 to-transparent"
-    ></div> -->
     <div
       class="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-transparent via-purple-500/30 to-transparent"
     ></div>
@@ -217,7 +416,11 @@ const handleSubmit = async (e) => {
     <div class="max-w-6xl mx-auto relative z-10">
       <!-- Заголовок с анимацией -->
       <div class="text-center mb-12 lg:mb-16">
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-white mb-4 lg:mb-6">
+        <h2
+          ref="titleRef"
+          :style="titleAnimation.animationStyles.value"
+          class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-light text-white mb-4 lg:mb-6"
+        >
           Запишитесь на
           <span
             class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 font-bold"
@@ -225,14 +428,22 @@ const handleSubmit = async (e) => {
           >
           урок
         </h2>
-        <p class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
-          Первый шаг к вашему идеальному голосу. Заполните форму и я свяжусь с вами в течение 24
-          часов.
+        <p
+          ref="subtitleRef"
+          :style="subtitleAnimation.animationStyles.value"
+          class="text-sm sm:text-lg lg:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed"
+        >
+          Первый шаг к вашему идеальному голосу - заполните форму и я свяжусь с вами в течение 24
+          часов
         </p>
       </div>
 
-      <!-- Индикатор шагов (только для визуального эффекта) -->
-      <div class="flex justify-center mb-8">
+      <!-- Индикатор шагов -->
+      <div
+        ref="stepsRef"
+        :style="stepsAnimation.animationStyles.value"
+        class="flex justify-center mb-8"
+      >
         <div class="flex items-center space-x-4">
           <div
             :class="[
@@ -271,8 +482,8 @@ const handleSubmit = async (e) => {
 
       <div class="grid lg:grid-cols-5 gap-8 lg:gap-12">
         <!-- Форма -->
-        <div class="lg:col-span-3">
-          <form @submit="handleSubmit" @input="formSteps = 1" class="space-y-6">
+        <div ref="formRef" :style="formAnimation.animationStyles.value" class="lg:col-span-3">
+          <form @submit="handleSubmit" class="space-y-6">
             <!-- Имя -->
             <div>
               <div class="flex justify-between items-center mb-2">
@@ -281,28 +492,32 @@ const handleSubmit = async (e) => {
                 </label>
                 <span class="text-xs text-gray-500">{{ form.name.length }}/50</span>
               </div>
-              <div class="relative">
+              <div class="relative bg-gray-900">
                 <input
                   v-model="form.name"
-                  @focus="formSteps = 1"
-                  @blur="validateName"
+                  @focus="() => handleFocus('name')"
                   id="name"
                   type="text"
                   placeholder="Как к вам обращаться?"
                   required
                   maxlength="50"
                   :disabled="state.isLoading"
+                  autocomplete="name"
                   :class="[
                     'w-full px-4 py-3 lg:py-4 bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 transition-all duration-300 text-white placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed pl-12',
-                    validation.name.isValid
+                    !validation.name.touched || validation.name.isValid
                       ? 'border-gray-700 focus:border-pink-500 focus:ring-pink-500/30'
                       : 'border-red-500 focus:border-red-500 focus:ring-red-500/30',
                   ]"
+                  style="background-color: #111827 !important"
                 />
                 <div class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
                   <i class="pi pi-user" style="font-size: 1rem"></i>
                 </div>
-                <div v-if="form.name" class="absolute right-4 top-1/2 transform -translate-y-1/2">
+                <div
+                  v-if="form.name && validation.name.touched"
+                  class="absolute right-4 top-1/2 transform -translate-y-1/2"
+                >
                   <div v-if="validation.name.isValid" class="text-green-400">
                     <i class="pi pi-check-circle" style="font-size: 1rem"></i>
                   </div>
@@ -311,7 +526,10 @@ const handleSubmit = async (e) => {
                   </div>
                 </div>
               </div>
-              <div v-if="!validation.name.isValid" class="mt-2 text-red-400 text-sm">
+              <div
+                v-if="validation.name.touched && !validation.name.isValid"
+                class="mt-2 text-red-400 text-sm"
+              >
                 {{ validation.name.message }}
               </div>
             </div>
@@ -320,33 +538,34 @@ const handleSubmit = async (e) => {
             <div>
               <div class="flex justify-between items-center mb-2">
                 <label for="contact" class="block text-sm font-medium text-gray-300">
-                  Email или Telegram *
+                  Email, Telegram или телефон *
                 </label>
                 <span class="text-xs text-gray-500">{{ form.contact.length }}/100</span>
               </div>
               <div class="relative">
                 <input
                   v-model="form.contact"
-                  @focus="formSteps = 1"
-                  @blur="validateContact"
+                  @focus="() => handleFocus('contact')"
                   id="contact"
                   type="text"
-                  placeholder="example@email.com или @username"
+                  placeholder="example@email.com, @username или +7 999 123-45-67"
                   required
                   maxlength="100"
-                  :disabled="state.isLoading"
+                  :disabled="state.isLoading || !validation.name.isValid"
+                  autocomplete="email"
                   :class="[
                     'w-full px-4 py-3 lg:py-4 bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 transition-all duration-300 text-white placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed pl-12',
-                    validation.contact.isValid
+                    !validation.contact.touched || validation.contact.isValid
                       ? 'border-gray-700 focus:border-pink-500 focus:ring-pink-500/30'
                       : 'border-red-500 focus:border-red-500 focus:ring-red-500/30',
                   ]"
+                  style="background-color: #111827 !important"
                 />
                 <div class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
                   <i class="pi pi-at" style="font-size: 1rem"></i>
                 </div>
                 <div
-                  v-if="form.contact"
+                  v-if="form.contact && validation.contact.touched"
                   class="absolute right-4 top-1/2 transform -translate-y-1/2"
                 >
                   <div v-if="validation.contact.isValid" class="text-green-400">
@@ -357,25 +576,34 @@ const handleSubmit = async (e) => {
                   </div>
                 </div>
               </div>
-              <div v-if="!validation.contact.isValid" class="mt-2 text-red-400 text-sm">
+              <div
+                v-if="validation.contact.touched && !validation.contact.isValid"
+                class="mt-2 text-red-400 text-sm"
+              >
                 {{ validation.contact.message }}
               </div>
             </div>
 
             <!-- Цель занятий -->
-            <div @click="formSteps = 2">
+            <div>
               <label class="block text-sm font-medium text-gray-300 mb-3"> Цель занятий * </label>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <button
-                  v-for="goal in goals"
+                  v-for="(goal, index) in goals"
                   :key="goal.id"
                   type="button"
+                  :ref="(el) => setGoalRef(el, index)"
+                  :style="getGoalStyles(index)"
                   @click="selectGoal(goal)"
+                  :disabled="!validation.name.isValid || !validation.contact.isValid"
                   :class="[
-                    'p-3 rounded-xl border transition-all duration-300 transform hover:scale-105 cursor-pointer flex flex-col items-center justify-center',
+                    'p-3 rounded-xl border transition-all duration-300 transform cursor-pointer flex flex-col items-center justify-center',
                     activeGoal === goal.id
-                      ? `border-transparent bg-gradient-to-br ${goal.color} text-white shadow-lg`
-                      : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-pink-500',
+                      ? `border-transparent bg-gradient-to-br ${goal.color} text-white shadow-lg scale-105`
+                      : 'border-gray-700 bg-gray-900 text-gray-300',
+                    !validation.name.isValid || !validation.contact.isValid
+                      ? 'opacity-50 cursor-not-allowed hover:border-gray-700 hover:scale-100'
+                      : 'hover:border-pink-500 hover:scale-105',
                   ]"
                 >
                   <div class="text-2xl mb-2">{{ goal.icon }}</div>
@@ -384,7 +612,7 @@ const handleSubmit = async (e) => {
               </div>
               <input v-model="form.goal" type="hidden" required />
               <div
-                v-if="!validation.goal.isValid && state.submitted"
+                v-if="validation.goal.touched && !validation.goal.isValid"
                 class="mt-2 text-red-400 text-sm"
               >
                 {{ validation.goal.message }}
@@ -406,19 +634,25 @@ const handleSubmit = async (e) => {
               <div class="relative">
                 <textarea
                   v-model="form.message"
-                  @input="validateMessage"
+                  @focus="() => handleFocus('message')"
                   id="message"
                   rows="4"
                   placeholder="Расскажите о ваших пожеланиях, опыте, любимой музыке..."
                   maxlength="500"
                   :disabled="state.isLoading"
                   :class="[
-                    'w-full px-4 py-3 bg-gray-900 border border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent text-white placeholder-gray-400 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed resize-none',
-                    validation.message.isValid ? 'border-gray-700' : 'border-red-500',
+                    'w-full px-4 py-3 bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 transition-all duration-300 text-white placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed resize-none',
+                    !validation.message.touched || validation.message.isValid
+                      ? 'border-gray-700 focus:ring-pink-500 focus:border-transparent'
+                      : 'border-red-500 focus:ring-red-500 focus:border-transparent',
                   ]"
+                  style="background-color: #111827 !important"
                 ></textarea>
               </div>
-              <div v-if="!validation.message.isValid" class="mt-2 text-red-400 text-sm">
+              <div
+                v-if="validation.message.touched && !validation.message.isValid"
+                class="mt-2 text-red-400 text-sm"
+              >
                 {{ validation.message.message }}
               </div>
             </div>
@@ -433,11 +667,13 @@ const handleSubmit = async (e) => {
                   ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg shadow-green-500/25'
                   : state.isLoading
                   ? 'bg-gray-700 text-gray-300'
-                  : 'bg-gradient-to-r from-pink-500 via-purple-500 to-pink-500 text-white hover:shadow-xl hover:shadow-pink-500/25',
+                  : isValidForm
+                  ? 'bg-gradient-to-r from-pink-500 via-purple-500 to-pink-500 text-white hover:shadow-xl hover:shadow-pink-500/25'
+                  : 'bg-gray-700 text-gray-400 cursor-not-allowed',
               ]"
             >
-              <!-- Анимированный фон кнопки -->
               <div
+                v-if="isValidForm && !state.isSent && !state.isLoading"
                 class="absolute inset-0 bg-gradient-to-r from-pink-600 via-purple-600 to-pink-600 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
               ></div>
 
@@ -492,7 +728,11 @@ const handleSubmit = async (e) => {
         <!-- Информационный блок -->
         <div class="lg:col-span-2 space-y-6 lg:space-y-8">
           <!-- Преимущества -->
-          <div class="bg-gray-900 p-6 rounded-2xl border-2 border-pink-500 shadow-xl">
+          <div
+            ref="benefitsRef"
+            :style="benefitsAnimation.animationStyles.value"
+            class="bg-gray-900 p-6 rounded-2xl border border-pink-500 shadow-xl"
+          >
             <div class="flex items-center mb-4">
               <div
                 class="w-10 h-10 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 flex items-center justify-center mr-3"
@@ -523,7 +763,11 @@ const handleSubmit = async (e) => {
           </div>
 
           <!-- Контакты -->
-          <div class="bg-gray-900 p-6 rounded-2xl border-2 border-pink-500 shadow-xl">
+          <div
+            ref="contactsRef"
+            :style="contactsAnimation.animationStyles.value"
+            class="bg-gray-900 p-6 rounded-2xl border border-pink-500 shadow-xl"
+          >
             <div class="flex items-center mb-4">
               <div
                 class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-600 flex items-center justify-center mr-3"
@@ -616,5 +860,35 @@ select:focus {
 button:not(:disabled) {
   background-size: 200% auto;
   animation: gradient-shift 3s ease infinite;
+}
+
+/* Фикс для автозаполнения */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: white !important;
+  -webkit-box-shadow: 0 0 0px 1000px #111827 inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+  caret-color: white;
+}
+
+/* Для Firefox */
+input:autofill,
+input:autofill:hover,
+input:autofill:focus,
+textarea:autofill,
+textarea:autofill:hover,
+textarea:autofill:focus,
+select:autofill,
+select:autofill:hover,
+select:autofill:focus {
+  background-color: #111827 !important;
+  color: white !important;
 }
 </style>
